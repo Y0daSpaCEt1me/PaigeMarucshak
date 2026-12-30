@@ -67,6 +67,7 @@ function updateCopy(i){
  screen.classList.toggle('is-qubit',scenes[i].interaction==='qubit');choice.hidden=!scenes[i].choice;qubit.hidden=scenes[i].interaction!=='qubit';
  modelDialog.hidden=scenes[i].ledger!=='fusion';quantumLedger.hidden=scenes[i].ledger!=='quantum';screen.classList.toggle('is-ledger',!!scenes[i].ledger);screen.classList.toggle('is-choice',!!scenes[i].choice);
  const s=scenes[i];papers.show(s.ledger,s.page??0);document.body.classList.toggle('on-paper',!!s.ledger||s.kind==='architecture');screen.classList.toggle('is-architecture',s.kind==='architecture');screen.classList.toggle('is-quantum-science',s.kind==='quantum-science');screen.classList.toggle('is-quantum-milestone',s.kind==='quantum-milestone');title.textContent=s.title;desc.textContent=s.description;eyebrow.textContent=s.eyebrow??'';
+ story.classList.toggle('is-dissolving',s.kind==='dissolve');
  if (s.timeline) desc.after(eyebrow);
  else title.before(eyebrow);
  copy.className='scene-copy'+(s.kind==='closing'?' centered':'');
@@ -138,16 +139,17 @@ let touchY=0;addEventListener('touchstart',e=>{touchY=e.touches[0].clientY;},{pa
 addEventListener('touchmove',e=>{const delta=touchY-e.touches[0].clientY;if(!route&&!bypassChoice&&delta>0&&scrollY+delta>gatePosition()&&scrollY<resume.offsetTop){e.preventDefault();scrollTo({top:gatePosition(),behavior:'instant'});schedule();}touchY=e.touches[0].clientY;},{passive:false});
 addEventListener('keydown',e=>{if(!route&&!bypassChoice&&['PageDown','End','ArrowDown',' '].includes(e.key)&&!['BUTTON','INPUT','A'].includes(document.activeElement.tagName)&&scrollY<resume.offsetTop){if(e.key==='End'||scrollY+viewport>gatePosition()){e.preventDefault();scrollTo({top:gatePosition(),behavior:'instant'});schedule();}}});
 let layoutWidth=innerWidth;
+const touchViewport=matchMedia('(hover: none) and (pointer: coarse)');
 addEventListener('resize',()=>{
  // Mobile browser bars change the viewport height during a swipe.
- if(innerWidth===layoutWidth && matchMedia('(pointer: coarse)').matches)return;
+ if(innerWidth===layoutWidth && touchViewport.matches)return;
  layoutWidth=innerWidth;
  const resumeOffset=-resume.getBoundingClientRect().top;
  const old=scenes[Math.max(0,currentIndex)];
  layers.forEach(el=>delete el.dataset.asset);
  papers.paginate();rebuildScenes();resize();
  currentIndex=-1;
- if(resumeOffset>=0){
+ if(touchViewport.matches && resumeOffset>=0){
    scrollBy({top:resume.getBoundingClientRect().top+resumeOffset,behavior:'instant'});
    return;
  }
