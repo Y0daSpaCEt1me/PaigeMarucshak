@@ -137,10 +137,26 @@ addEventListener('wheel',e=>{if(!route&&!bypassChoice&&e.deltaY>0&&scrollY+e.del
 let touchY=0;addEventListener('touchstart',e=>{touchY=e.touches[0].clientY;},{passive:true});
 addEventListener('touchmove',e=>{const delta=touchY-e.touches[0].clientY;if(!route&&!bypassChoice&&delta>0&&scrollY+delta>gatePosition()&&scrollY<resume.offsetTop){e.preventDefault();scrollTo({top:gatePosition(),behavior:'instant'});schedule();}touchY=e.touches[0].clientY;},{passive:false});
 addEventListener('keydown',e=>{if(!route&&!bypassChoice&&['PageDown','End','ArrowDown',' '].includes(e.key)&&!['BUTTON','INPUT','A'].includes(document.activeElement.tagName)&&scrollY<resume.offsetTop){if(e.key==='End'||scrollY+viewport>gatePosition()){e.preventDefault();scrollTo({top:gatePosition(),behavior:'instant'});schedule();}}});
-addEventListener('resize',()=>{const old=scenes[Math.max(0,currentIndex)];layers.forEach(el=>delete el.dataset.asset);papers.paginate();rebuildScenes();resize();const index=scenes.findIndex(s=>s.asset===old.asset&&s.title===old.title&&(!s.ledger||s.page===Math.min(old.page,papers.count(s.ledger)-1)));currentIndex=-1;go(Math.max(0,index))});
+let layoutWidth=innerWidth;
+addEventListener('resize',()=>{
+ // Mobile browser bars change the viewport height during a swipe.
+ if(innerWidth===layoutWidth && matchMedia('(pointer: coarse)').matches)return;
+ layoutWidth=innerWidth;
+ const resumeOffset=-resume.getBoundingClientRect().top;
+ const old=scenes[Math.max(0,currentIndex)];
+ layers.forEach(el=>delete el.dataset.asset);
+ papers.paginate();rebuildScenes();resize();
+ currentIndex=-1;
+ if(resumeOffset>=0){
+   scrollBy({top:resume.getBoundingClientRect().top+resumeOffset,behavior:'instant'});
+   return;
+ }
+ const index=scenes.findIndex(s=>s.asset===old.asset&&s.title===old.title&&(!s.ledger||s.page===Math.min(old.page,papers.count(s.ledger)-1)));
+ go(Math.max(0,index));
+});
 reduced.addEventListener('change',e=>{paused=e.matches;if(particleEngine)particleEngine.setPaused(paused);schedule()});
 if(window.PaigeParticles){particleEngine=window.PaigeParticles($('particle-field'));}
-for(const type of ['pointermove','pointerdown','pointerleave'])resume.addEventListener(type,event=>{if(paused)return;$('particle-field').querySelector('canvas').dispatchEvent(new PointerEvent(type,{clientX:event.clientX,clientY:event.clientY}));},{passive:true});
+for(const type of ['pointermove','pointerdown','pointerleave'])resume.addEventListener(type,event=>{if(paused||event.pointerType==='touch')return;$('particle-field').querySelector('canvas').dispatchEvent(new PointerEvent(type,{clientX:event.clientX,clientY:event.clientY}));},{passive:true});
 resize();draw();
 // Restore direct résumé links after the dynamic story height has been calculated.
 const initialTarget=location.hash?document.getElementById(decodeURIComponent(location.hash.slice(1))):null;
